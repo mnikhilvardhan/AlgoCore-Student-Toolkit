@@ -4,27 +4,36 @@
 #include <fstream>
 #include <sstream>
 #include <algorithm>
-#include <iomanip>
 #include <cctype>
+#include <limits>
 #include "Student.h"
 
 using namespace std;
 
-// Convert text to lowercase
+const string FILE_NAME = "students.txt";
+
+// Convert string to lowercase
 string toLowerCase(string text) {
-    for (char &c : text) {
-        c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
+    for (char &ch : text) {
+        ch = static_cast<char>(
+            tolower(static_cast<unsigned char>(ch))
+        );
     }
     return text;
 }
 
 // Save student records
 void saveToFile(const vector<Student>& students) {
-    ofstream file("students.txt");
+    ofstream file(FILE_NAME);
+
+    if (!file.is_open()) {
+        cout << "Error: Unable to save student records!\n";
+        return;
+    }
 
     for (const Student& s : students) {
-        file << s.getName() << ","
-             << s.getRoll() << ","
+        file << s.getRollNo() << ","
+             << s.getName() << ","
              << s.getMarks() << "\n";
     }
 
@@ -33,9 +42,11 @@ void saveToFile(const vector<Student>& students) {
 
 // Load student records
 void loadFromFile(vector<Student>& students) {
-    ifstream file("students.txt");
+    ifstream file(FILE_NAME);
 
     if (!file.is_open()) {
+        ofstream createFile(FILE_NAME);
+        createFile.close();
         return;
     }
 
@@ -44,167 +55,183 @@ void loadFromFile(vector<Student>& students) {
     while (getline(file, line)) {
         stringstream ss(line);
 
-        string name, rollText, marksText;
+        string rollNo, name, marks;
 
-        getline(ss, name, ',');
-        getline(ss, rollText, ',');
-        getline(ss, marksText);
+        if (getline(ss, rollNo, ',') &&
+            getline(ss, name, ',') &&
+            getline(ss, marks)) {
 
-        try {
-            int roll = stoi(rollText);
-            double marks = stod(marksText);
+            try {
+                int roll = stoi(rollNo);
+                float mark = stof(marks);
 
-            students.emplace_back(name, roll, marks);
-        }
-        catch (...) {
-            cout << "Skipping invalid record.\n";
+                students.emplace_back(roll, name, mark);
+            }
+            catch (...) {
+                cout << "Skipping invalid student record.\n";
+            }
         }
     }
 
     file.close();
 }
 
-// Read a valid integer
-int readInt(string message) {
-    string input;
-    int value;
-    while (true) {
-        cout << message;
-        getline(cin, input);
-
-        stringstream ss(input);
-        char extra;
-
-        if (ss >> value && !(ss >> extra)) {
-            return value;
-        }
-
-        cout << "Invalid input! Enter a number.\n";
-    }
-}
-
-// Read valid marks
-double readMarks() {
-    string input;
-    double marks;
-
-    while (true) {
-        cout << "Enter marks (0-100): ";
-        getline(cin, input);
-
-        stringstream ss(input);
-        char extra;
-
-        if (ss >> marks && !(ss >> extra)
-            && marks >= 0 && marks <= 100) {
-            return marks;
-        }
-
-        cout << "Enter valid marks between 0 and 100.\n";
-    }
-}
-
-// Add student
+// Add a new student
 void addStudent(vector<Student>& students) {
+    int rollNo;
     string name;
+    float marks;
 
-    cout << "Enter student name: ";
-    getline(cin, name);
+    cout << "\nEnter Roll Number: ";
 
-    if (name.empty() || name.find(',') != string::npos) {
-        cout << "Invalid name. Try again.\n";
+    if (!(cin >> rollNo) || rollNo <= 0) {
+        cout << "Invalid roll number!\n";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
         return;
     }
 
-    int roll = readInt("Enter roll number: ");
-    double marks = readMarks();
+    for (const Student& s : students) {
+        if (s.getRollNo() == rollNo) {
+            cout << "Roll number already exists!\n";
+            return;
+        }
+    }
 
-    students.emplace_back(name, roll, marks);
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter Student Name: ";
+    getline(cin, name);
+
+    if (name.empty() || name.find(',') != string::npos) {
+        cout << "Invalid name! Name cannot be empty or contain commas.\n";
+        return;
+    }
+
+    cout << "Enter Marks: ";
+
+    if (!(cin >> marks) || marks < 0 || marks > 100) {
+        cout << "Invalid marks! Enter marks between 0 and 100.\n";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        return;
+    }
+
+    students.emplace_back(rollNo, name, marks);
 
     saveToFile(students);
 
-    cout << "Student added successfully!\n";
+    cout << "\nStudent added successfully!\n";
 }
 
-// Display students
-void showStudents(const vector<Student>& students) {
+// Display all students
+void displayStudents(const vector<Student>& students) {
     if (students.empty()) {
-        cout << "No student records found.\n";
+        cout << "\nNo student records found.\n";
         return;
     }
 
     cout << "\n========== STUDENT RECORDS ==========\n";
 
-    cout << left << setw(20) << "Name"
-         << setw(12) << "Roll"
-         << "Marks\n";
-
+    cout << "Roll No\tName\t\tMarks\n";
     cout << "-------------------------------------\n";
 
     for (const Student& s : students) {
-        cout << left << setw(20) << s.getName()
-             << setw(12) << s.getRoll()
-             << fixed << setprecision(2)
-             << s.getMarks() << "\n";
+        s.display();
     }
+
+    cout << "-------------------------------------\n";
 }
 
 // Sort students by marks
 void sortStudents(vector<Student>& students) {
+    if (students.empty()) {
+        cout << "\nNo records available to sort.\n";
+        return;
+    }
+
     sort(students.begin(), students.end(),
         [](const Student& a, const Student& b) {
             return a.getMarks() > b.getMarks();
-        });
+        }
+    );
 
-    cout << "\nStudents sorted by marks!\n";
+    saveToFile(students);
 
-    showStudents(students);
+    cout << "\nStudents sorted by marks (Highest to Lowest).\n";
+
+    displayStudents(students);
 }
 
 // Search student by name
 void searchStudent(const vector<Student>& students) {
+    if (students.empty()) {
+        cout << "\nNo student records available.\n";
+        return;
+    }
+
     string searchName;
 
-    cout << "Enter name to search: ";
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "\nEnter student name to search: ";
     getline(cin, searchName);
+
+    if (searchName.empty()) {
+        cout << "Search name cannot be empty.\n";
+        return;
+    }
 
     string target = toLowerCase(searchName);
 
-    auto it = find_if(students.begin(), students.end(),
+    auto it = find_if(
+        students.begin(),
+        students.end(),
         [&target](const Student& s) {
             return toLowerCase(s.getName()).find(target)
                    != string::npos;
-        });
+        }
+    );
 
     if (it != students.end()) {
-        cout << "\nStudent found!\n";
-        cout << "Name: " << it->getName() << "\n";
-        cout << "Roll: " << it->getRoll() << "\n";
-        cout << "Marks: " << it->getMarks() << "\n";
+        cout << "\nStudent found:\n";
+        cout << "Roll No\tName\t\tMarks\n";
+        it->display();
     }
     else {
-        cout << "Student not found.\n";
+        cout << "\nStudent not found.\n";
     }
 }
 
+// Main function
 int main() {
     vector<Student> students;
 
+    // Load records when program starts
     loadFromFile(students);
-
-    cout << "Welcome to AlgoCore Student Toolkit!\n";
 
     int choice;
 
     do {
-        cout << "\n===== AlgoCore Student Toolkit =====\n";
+        cout << "\n====================================\n";
+        cout << "       ALGOCORE STUDENT TOOLKIT\n";
+        cout << "====================================\n";
+
         cout << "1. Add Student\n";
-        cout << "2. Show All Students\n";
+        cout << "2. Display Students\n";
         cout << "3. Sort by Marks\n";
         cout << "4. Search by Name\n";
-        cout << "5. Quit\n";
+        cout << "5. Exit\n";
 
-        choice = readInt("Enter your choice: ");
+        cout << "====================================\n";
+        cout << "Enter your choice: ";
+
+        if (!(cin >> choice)) {
+            cout << "\nInvalid input! Enter a number.\n";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            continue;
+        }
 
         switch (choice) {
             case 1:
@@ -212,7 +239,7 @@ int main() {
                 break;
 
             case 2:
-                showStudents(students);
+                displayStudents(students);
                 break;
 
             case 3:
@@ -225,15 +252,15 @@ int main() {
 
             case 5:
                 saveToFile(students);
-                cout << "Records saved. Goodbye!\n";
+                cout << "\nData saved successfully!\n";
+                cout << "Thank you for using AlgoCore!\n";
                 break;
 
             default:
-                cout << "Invalid choice! Try again.\n";
+                cout << "\nInvalid choice! Please try again.\n";
         }
 
     } while (choice != 5);
 
     return 0;
 }
-

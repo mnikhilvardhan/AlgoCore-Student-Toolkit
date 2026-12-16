@@ -1,20 +1,29 @@
 
+#include <iostream>
 #include "Student.h"
 
-Student::Student(string n, int r, double m) {
+using namespace std;
+
+Student::Student(int r, string n, float m) {
+    rollNo = r;
     name = n;
-    roll = r;
     marks = m;
+}
+
+int Student::getRollNo() const {
+    return rollNo;
 }
 
 string Student::getName() const {
     return name;
 }
 
-int Student::getRoll() const {
-    return roll;
+float Student::getMarks() const {
+    return marks;
 }
 
-double Student::getMarks() const {
-    return marks;
+void Student::display() const {
+    cout << rollNo << "\t"
+         << name << "\t"
+         << marks << endl;
 }

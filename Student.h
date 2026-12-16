@@ -7,16 +7,19 @@ using namespace std;
 
 class Student {
 private:
+    int rollNo;
     string name;
-    int roll;
-    double marks;
+    float marks;
 
 public:
-    Student(string n, int r, double m);
+    Student(int r, string n, float m);
 
+    int getRollNo() const;
     string getName() const;
-    int getRoll() const;
-    double getMarks() const;
+    float getMarks() const;
+
+    void display() const;
 };
 
 #endif
+
